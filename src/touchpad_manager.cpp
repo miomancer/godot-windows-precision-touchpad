@@ -50,9 +50,14 @@ void TouchpadManager::_notification(int p_what) {
 			// Get the window handle of the main window (id 0)
 			int64_t main_window_handle = DisplayServer::get_singleton()->window_get_native_handle(DisplayServer::WINDOW_HANDLE, 0);
 			TouchpadManager::windowHandle = (HWND)IntToPtr(main_window_handle);
-			print_line(vformat("Main window handle: %d", main_window_handle));
+			//print_line(vformat("Main window handle: %d", main_window_handle));
 			TouchpadManager::register_touchpads();
+			TouchpadManager::replace_window_procedure();
 		}
+		// case NOTIFICATION_PROCESS: {
+		// 	print_line("Notification process");
+		// 	update_touchpad_inputs();
+		// }
 	}
 }
 
@@ -257,11 +262,11 @@ LRESULT CALLBACK touchpadWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 			SetWindowLongPtrW(hWnd, GWLP_WNDPROC, (LONG_PTR)*origWndProc);
 			return CallWindowProcW(origWndProc, hWnd, uMsg, wParam, lParam);
 		}
-		// case WM_INPUT:
-		// {
-		// 	processRawInput(lParam);
-		// 	break;
-		// }
+		case WM_INPUT:
+		{
+			processRawInput(lParam);
+			break;
+		}
 	}
 
 	// Call the original window procedure, chaining the callback methods
@@ -371,7 +376,7 @@ void processRawInput(LPARAM lParam) {
 		);
 
 
-		print_line(vformat("Contact Count: %d", (unsigned int)contactCountValue));
+		//print_line(vformat("Contact Count: %d", (unsigned int)contactCountValue));
 
 		for (int i = 0; i < (std::min)((int)contactCountValue, 5); i++) {
 			ULONG contactIdentifierValue = 0;
@@ -484,7 +489,7 @@ void processRawInput(LPARAM lParam) {
 
 // Peeks every WM_INPUT message, getting touchpad info from the relevant events.
 void getTouchpadRawInputs() {
-	//print_line("Getting raw inputs.");
+	print_line("Getting raw inputs.");
 	MSG msg = {};
 	int inputs_found = 0;
 	while (PeekMessageW(&msg, NULL, WM_INPUT, WM_INPUT, PM_REMOVE)) {
@@ -493,7 +498,7 @@ void getTouchpadRawInputs() {
 		DispatchMessageW(&msg);
 		inputs_found += 1;
 	}
-	//print_line(vformat("Inputs found: %d", inputs_found));
+	print_line(vformat("Inputs found: %d", inputs_found));
 }
 
 // Updates touchpad positions from raw inputs.
